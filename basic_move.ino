@@ -32,6 +32,11 @@ void move(int leftSpeed, int rightSpeed) {
 void loop() {
   if (Serial.available()) {
     char cmd = Serial.read();
+
+    // Veri gelirse Pin 13'teki LED'i 100ms yak (Görsel Debug)
+    digitalWrite(13, HIGH);
+    delay(100);
+    digitalWrite(13, LOW);
     
     switch(cmd) {
       case 'F': // Forward
