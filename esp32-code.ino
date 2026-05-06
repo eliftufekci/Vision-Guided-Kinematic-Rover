@@ -4,11 +4,14 @@
 
 const char* ssid = "Elegoo-Robot-CV";
 const char* password = "elegoo-password";
-
 WiFiUDP udp;
 unsigned int localPort = 8888;
 
-// Elegoo V4.0 (AI Thinker Pinout) - Kesinleşmiş Pinler
+// Arduino ile iletişim için Serial2 pinleri (Elegoo V4.0 orijinal)
+#define RXD2 33
+#define TXD2 4
+
+// AI Thinker Pinout
 #define PWDN_GPIO_NUM     32
 #define RESET_GPIO_NUM    -1
 #define XCLK_GPIO_NUM      0
@@ -27,12 +30,14 @@ unsigned int localPort = 8888;
 #define PCLK_GPIO_NUM     22
 
 void setup() {
-  Serial.begin(9600);
-  delay(1000); // Sistemin oturması için kısa bir bekleme
+  Serial.begin(9600);   // PC debug için (sadece Upload modunda görünür)
+  Serial2.begin(9600, SERIAL_8N1, RXD2, TXD2);  // Arduino'ya komut için
+
+  delay(1000);
 
   camera_config_t config;
   config.ledc_channel = LEDC_CHANNEL_0;
-  config.ledc_timer = LEDC_TIMER_0;
+  config.ledc_timer   = LEDC_TIMER_0;
   config.pin_d0 = Y2_GPIO_NUM;
   config.pin_d1 = Y3_GPIO_NUM;
   config.pin_d2 = Y4_GPIO_NUM;
@@ -41,37 +46,31 @@ void setup() {
   config.pin_d5 = Y7_GPIO_NUM;
   config.pin_d6 = Y8_GPIO_NUM;
   config.pin_d7 = Y9_GPIO_NUM;
-  config.pin_xclk = XCLK_GPIO_NUM;
-  config.pin_pclk = PCLK_GPIO_NUM;
+  config.pin_xclk  = XCLK_GPIO_NUM;
+  config.pin_pclk  = PCLK_GPIO_NUM;
   config.pin_vsync = VSYNC_GPIO_NUM;
-  config.pin_href = HREF_GPIO_NUM;
+  config.pin_href  = HREF_GPIO_NUM;
   config.pin_sscb_sda = SIOD_GPIO_NUM;
   config.pin_sscb_scl = SIOC_GPIO_NUM;
-  config.pin_pwdn = PWDN_GPIO_NUM;
+  config.pin_pwdn  = PWDN_GPIO_NUM;
   config.pin_reset = RESET_GPIO_NUM;
-  
-  // KRİTİK AYAR: 20MHz yerine 10MHz yaparak hatayı bypass ediyoruz
-  config.xclk_freq_hz = 10000000; 
+  config.xclk_freq_hz = 10000000;
   config.pixel_format = PIXFORMAT_JPEG;
-  config.frame_size = FRAMESIZE_QVGA; 
+  config.frame_size   = FRAMESIZE_QVGA;
   config.jpeg_quality = 12;
-  config.fb_count = 1;
+  config.fb_count     = 1;
 
-  // Kamera Başlatma
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
-    Serial.printf("\nKamera hatasi (0x%x). Lutfen kabloyu kontrol et!\n", err);
-    // Hata olsa bile Wi-Fi başlasın ki ağı görebilelim
+    Serial.printf("Kamera hatasi: 0x%x\n", err);
   } else {
-    Serial.println("\nKamera Basariyla Baslatildi!");
+    Serial.println("Kamera OK");
   }
 
-  // Wi-Fi başlatma (Kamera hatası olsa da çalışacak şekilde dışarı aldım)
-  Serial.println("Wi-Fi agi kuruluyor...");
   WiFi.softAP(ssid, password);
   udp.begin(localPort);
-  
-  Serial.print("Sistem Hazir! IP: ");
+
+  Serial.print("IP: ");
   Serial.println(WiFi.softAPIP());
 }
 
@@ -82,7 +81,9 @@ void loop() {
     int len = udp.read(packetBuffer, 255);
     if (len > 0) {
       packetBuffer[len] = 0;
-      Serial.print(packetBuffer[0]); // Uno'ya komutu gönder
+      Serial2.print(packetBuffer[0]);  // ← Serial değil, Serial2!
+      Serial.print("Gonderildi: ");
+      Serial.println(packetBuffer[0]);
     }
   }
 }
