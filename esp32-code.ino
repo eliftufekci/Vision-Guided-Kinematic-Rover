@@ -1,3 +1,7 @@
+// ESP32 Dev Module
+// PSRAM Enabled
+// Partition Scheme: Huge APP
+
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include "esp_camera.h"
